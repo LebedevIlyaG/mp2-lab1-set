@@ -42,6 +42,11 @@ int TBitField::GetLength(void) const // получить длину (к-во б�
 
 void TBitField::SetBit(const int n) // установить бит
 {
+  int index = GetMemIndex(n);
+  int mask = GetMemMask(n);
+  pMem[index] = pMem[index] | mask;
+
+
 }
 
 void TBitField::ClrBit(const int n) // очистить бит
