@@ -8,21 +8,31 @@
 #include "tbitfield.h"
 
 // Fake variables used as placeholders in tests
-static const int FAKE_INT = -1;
-static TBitField FAKE_BITFIELD(1);
+//static const int FAKE_INT = -1;
+//static TBitField FAKE_BITFIELD(1);
 
 TBitField::TBitField(size_t len)
 {
     BitLen = len;
     MemLen = this->GetMemIndex(len) + 1;
-    pMem = new TELEM[MemLen];
+    try {
+        pMem = new TELEM[MemLen];
+    }
+    catch (std::bad_alloc&) {
+        throw;
+	}
 }
 
 TBitField::TBitField(const TBitField &bf) // конструктор копирования
 {
     BitLen = bf.BitLen;
     MemLen = bf.MemLen;
-    pMem = new TELEM[MemLen];
+    try {
+        pMem = new TELEM[MemLen];
+    }
+    catch (std::bad_alloc&) {
+        throw;
+    }
 
     for (size_t i = 0; i < MemLen; i++) {
         pMem[i] = bf.pMem[i];
@@ -36,33 +46,48 @@ TBitField::~TBitField()
 
 int TBitField::GetMemIndex(const int n) const // индекс Мем для бита n
 {
+    if (n < 0 || n >= BitLen) {
+        throw std::out_of_range("Index is out of range");
+	}
     return floor(BitLen / sizeof(TELEM));
 }
 
 TELEM TBitField::GetMemMask(const int n) const // битовая маска для бита n
 {
+    if (n < 0 || n >= BitLen) {
+        throw std::out_of_range("Index is out of range");
+    }
     return (1 << (n % sizeof(TELEM)));
 }
 
 // доступ к битам битового поля
 
-int TBitField::GetLength(void) const // получить длину (к-во битов)
+int TBitField::GetLength(void) const noexcept // получить длину (к-во битов)
 {
-  return BitLen;
+    return BitLen;
 }
 
-void TBitField::SetBit(const int n) // установить бит
+void TBitField::SetBit(const int n)  // установить бит
 {
+    if (n < 0 || n >= BitLen) {
+        throw std::out_of_range("Index is out of range");
+	}
     pMem[this->GetMemIndex(n)] = pMem[this->GetMemIndex(n)] | this->GetMemMask(n);
 }
 
 void TBitField::ClrBit(const int n) // очистить бит
 {
+    if (n < 0 || n >= BitLen) {
+        throw std::out_of_range("Index is out of range");
+    }
     pMem[this->GetMemIndex(n)] = pMem[this->GetMemIndex(n)] & (~this->GetMemMask(n));
 }
 
 bool TBitField::GetBit(const int n) const // получить значение бита
 {
+    if (n < 0 || n >= BitLen) {
+        throw std::out_of_range("Index is out of range");
+    }
     return pMem[this->GetMemIndex(n)] & this->GetMemMask(n);
 }
 
@@ -76,7 +101,12 @@ TBitField& TBitField::operator=(const TBitField &bf) // присваивание
         // Not the same size
         if (MemLen != bf.MemLen) {
             MemLen = bf.MemLen;
-            pMem = new TELEM[bf.MemLen];
+            try {
+                pMem = new TELEM[bf.MemLen];
+            }
+            catch (std::bad_alloc&) {
+                throw;
+			}
         }
 
         // Copy the data
@@ -90,7 +120,7 @@ TBitField& TBitField::operator=(const TBitField &bf) // присваивание
     return *this;
 }
 
-bool TBitField::operator==(const TBitField &bf) const // сравнение
+bool TBitField::operator==(const TBitField &bf) const noexcept// сравнение
 {
     bool result = 1;
 
@@ -109,12 +139,12 @@ bool TBitField::operator==(const TBitField &bf) const // сравнение
     return result;
 }
 
-bool TBitField::operator!=(const TBitField &bf) const // сравнение
+bool TBitField::operator!=(const TBitField &bf) const noexcept// сравнение
 {
     return !(*this == bf);
 }
 
-TBitField TBitField::operator|(const TBitField &bf) // операция "или"
+TBitField TBitField::operator|(const TBitField &bf) const noexcept// операция "или"
 {
     size_t shorter_MemLen = 0;
     size_t longer_MemLen = 0;
@@ -152,7 +182,7 @@ TBitField TBitField::operator|(const TBitField &bf) // операция "или"
     return result;
 }
 
-TBitField TBitField::operator&(const TBitField &bf) // операция "и"
+TBitField TBitField::operator&(const TBitField &bf) const noexcept// операция "и"
 {
     size_t shorter_MemLen = 0;
     size_t longer_MemLen = 0;
@@ -180,7 +210,7 @@ TBitField TBitField::operator&(const TBitField &bf) // операция "и"
     return result;
 }
 
-TBitField TBitField::operator~(void) // отрицание
+TBitField TBitField::operator~(void) const noexcept // отрицание
 {
     TBitField result(BitLen);
 
