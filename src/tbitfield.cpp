@@ -14,12 +14,16 @@
 TBitField::TBitField(size_t len)
 {
     BitLen = len;
-    MemLen = this->GetMemIndex(len) + 1;
+    MemLen = (BitLen + sizeof(TELEM) * 8 - 1) / (sizeof(TELEM) * 8);
     try {
         pMem = new TELEM[MemLen];
     }
     catch (std::bad_alloc&) {
         throw;
+	}
+
+    for (size_t i = 0; i < MemLen; i++) {
+        pMem[i] = 0;
 	}
 }
 
