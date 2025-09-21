@@ -42,8 +42,8 @@ public:
   bool operator==(const TBitField &bf) const noexcept; // сравнение                 (#О5)
   bool operator!=(const TBitField &bf) const noexcept; // сравнение
   TBitField& operator=(const TBitField &bf); // присваивание              (#П3)
-  TBitField  operator|(const TBitField &bf) const noexcept; // операция "или"            (#О6)
-  TBitField  operator&(const TBitField &bf) const noexcept; // операция "и"              (#Л2)
+  TBitField  operator|(const TBitField &bf) const; // операция "или"            (#О6)
+  TBitField  operator&(const TBitField &bf) const; // операция "и"              (#Л2)
   TBitField  operator~(void) const noexcept;                // отрицание                  (#С)
 
   friend istream &operator>>(istream &istr, TBitField &bf);       //      (#О7)

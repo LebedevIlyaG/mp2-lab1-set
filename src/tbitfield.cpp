@@ -53,7 +53,8 @@ int TBitField::GetMemIndex(const int n) const // индекс Мем для би
     if (n < 0 || n >= BitLen) {
         throw std::out_of_range("Index is out of range");
 	}
-    return floor(BitLen / sizeof(TELEM));
+	size_t bitsPerElem = sizeof(TELEM) * 8;
+    return floor(n / bitsPerElem);
 }
 
 TELEM TBitField::GetMemMask(const int n) const // битовая маска для бита n
@@ -61,7 +62,8 @@ TELEM TBitField::GetMemMask(const int n) const // битовая маска дл
     if (n < 0 || n >= BitLen) {
         throw std::out_of_range("Index is out of range");
     }
-    return (1 << (n % sizeof(TELEM)));
+    int bitsPerElem = sizeof(TELEM) * 8;
+    return (static_cast<TELEM>(1) << (n % bitsPerElem));
 }
 
 // доступ к битам битового поля
@@ -76,7 +78,8 @@ void TBitField::SetBit(const int n)  // установить бит
     if (n < 0 || n >= BitLen) {
         throw std::out_of_range("Index is out of range");
 	}
-    pMem[this->GetMemIndex(n)] = pMem[this->GetMemIndex(n)] | this->GetMemMask(n);
+	int myTelemIndex = this->GetMemIndex(n);
+    pMem[myTelemIndex] = (pMem[myTelemIndex] | (this->GetMemMask(n)));
 }
 
 void TBitField::ClrBit(const int n) // очистить бит
@@ -84,7 +87,8 @@ void TBitField::ClrBit(const int n) // очистить бит
     if (n < 0 || n >= BitLen) {
         throw std::out_of_range("Index is out of range");
     }
-    pMem[this->GetMemIndex(n)] = pMem[this->GetMemIndex(n)] & (~this->GetMemMask(n));
+	int myTelemIndex = this->GetMemIndex(n);
+    pMem[myTelemIndex] = (pMem[myTelemIndex] & (~this->GetMemMask(n)));
 }
 
 bool TBitField::GetBit(const int n) const // получить значение бита
@@ -92,55 +96,57 @@ bool TBitField::GetBit(const int n) const // получить значение �
     if (n < 0 || n >= BitLen) {
         throw std::out_of_range("Index is out of range");
     }
-    return pMem[this->GetMemIndex(n)] & this->GetMemMask(n);
+    return (pMem[this->GetMemIndex(n)] & (this->GetMemMask(n))) != 0;
 }
 
 // битовые операции
 
-TBitField& TBitField::operator=(const TBitField &bf) // присваивание
+TBitField& TBitField::operator=(const TBitField &bf)
 {
-    // Test for self assignment
     if (this != &bf) {
-
-        // Not the same size
         if (MemLen != bf.MemLen) {
-            MemLen = bf.MemLen;
+            TELEM* newMem = nullptr;
             try {
-                pMem = new TELEM[bf.MemLen];
+                newMem = new TELEM[bf.MemLen];
             }
             catch (std::bad_alloc&) {
                 throw;
-			}
+            }
+            delete[] pMem;
+            pMem = newMem;
+            MemLen = bf.MemLen;
         }
-
-        // Copy the data
+        BitLen = bf.BitLen;
         for (size_t i = 0; i < MemLen; i++) {
             pMem[i] = bf.pMem[i];
         }
-
-        BitLen = bf.BitLen;
     }
-
     return *this;
 }
 
 bool TBitField::operator==(const TBitField &bf) const noexcept// сравнение
 {
-    bool result = 1;
+    if (BitLen != bf.BitLen)
+        return false;
 
-    if (MemLen != bf.MemLen || BitLen != bf.BitLen) {
-        result = 0;
-    }
-    else {
-        for (size_t i = 0; i < MemLen; i++) {
-            if (pMem[i] != bf.pMem[i]) {
-                result = 0;
-                break;
-            }
-        }
-    }
+    int bitsPerElem = sizeof(TELEM) * 8;
+    int fullElems = BitLen / bitsPerElem;
+    int remainingBits = BitLen % bitsPerElem;
 
-    return result;
+    // Compare all full elements
+    for (int i = 0; i < fullElems; ++i) {
+        if (pMem[i] != bf.pMem[i])
+            return false;
+    }
+    
+    // Compare the remaining bits in the last element, if any
+    if (remainingBits > 0) {
+        TELEM mask = (static_cast<TELEM>(1) << remainingBits) - 1;
+        if ((pMem[fullElems] & mask) != (bf.pMem[fullElems] & mask))
+            return false;
+    }
+    
+    return true;
 }
 
 bool TBitField::operator!=(const TBitField &bf) const noexcept// сравнение
@@ -148,68 +154,38 @@ bool TBitField::operator!=(const TBitField &bf) const noexcept// сравнен�
     return !(*this == bf);
 }
 
-TBitField TBitField::operator|(const TBitField &bf) const noexcept// операция "или"
+TBitField TBitField::operator|(const TBitField &bf) const// операция "или"
 {
-    size_t shorter_MemLen = 0;
-    size_t longer_MemLen = 0;
+	TBitField result((MemLen > bf.MemLen) ? BitLen : bf.BitLen);
 
-    // The pointer will point to the longer bitfield's pMem
-    TELEM* longer_pMem = nullptr;
+    for (size_t i = 0; i < std::min(MemLen, bf.MemLen); i++) {
+        result.pMem[i] = this->pMem[i] | bf.pMem[i];
+	}
 
-    // Checking out which bitfield is shorter
-    // This is needed in order to organize cycles after
-    if (MemLen < bf.MemLen) {
-        shorter_MemLen = MemLen;
-        longer_MemLen = bf.MemLen;
-        longer_pMem = bf.pMem;
+    if (MemLen > bf.MemLen) {
+        for (size_t i = bf.MemLen; i < MemLen; i++) {
+            result.pMem[i] = this->pMem[i];
+        }
     }
     else {
-        shorter_MemLen = bf.MemLen;
-        longer_MemLen = MemLen;
-        longer_pMem = pMem;
-    }
-
-    // Declaring the result with the size of the longer bitfield
-    TBitField result(longer_MemLen * sizeof(TELEM));
-
-    // Cycling through the shorter and longer bitfield, until we hit
-    // the end of the shorter bitfield
-    for (size_t i = 0; i < shorter_MemLen; i++) {
-        result.pMem[i] = this->pMem[i] | bf.pMem[i];
-    }
-
-    // Cycling through the rest of the longer bitfield
-    for (size_t i = shorter_MemLen; i < longer_MemLen; i++) {
-        result.pMem[i] = longer_pMem[i];
+        for (size_t i = MemLen; i < bf.MemLen; i++) {
+            result.pMem[i] = bf.pMem[i];
+        }
     }
 
     return result;
 }
 
-TBitField TBitField::operator&(const TBitField &bf) const noexcept// операция "и"
+TBitField TBitField::operator&(const TBitField &bf) const
 {
-    size_t shorter_MemLen = 0;
-    size_t longer_MemLen = 0;
+    int resultLen = std::max(BitLen, bf.BitLen);
+    TBitField result(resultLen);
 
-    // Checking out which bitfield is shorter
-    // This is needed in order to organize cycles after
-    if (MemLen < bf.MemLen) {
-        shorter_MemLen = MemLen;
-        longer_MemLen = bf.MemLen;
-    }
-    else {
-        shorter_MemLen = bf.MemLen;
-        longer_MemLen = MemLen;
-    }
-
-    // Declaring the result with the size of the longer bitfield
-    TBitField result(longer_MemLen * sizeof(TELEM));
-
-    // Cycling through the shorter and longer bitfield, until we hit
-    // the end of the shorter bitfield
-    for (size_t i = 0; i < shorter_MemLen; i++) {
+    int minLen = std::min(MemLen, bf.MemLen);
+    for (int i = 0; i < minLen; i++) {
         result.pMem[i] = this->pMem[i] & bf.pMem[i];
     }
+    // The rest of result.pMem[] is already zero-initialized by the constructor
 
     return result;
 }
@@ -217,11 +193,16 @@ TBitField TBitField::operator&(const TBitField &bf) const noexcept// опера�
 TBitField TBitField::operator~(void) const noexcept // отрицание
 {
     TBitField result(BitLen);
-
-    for (size_t i = 0; i < MemLen; i++) {
+    int bitsPerElem = sizeof(TELEM) * 8;
+    for (int i = 0; i < MemLen; i++) {
         result.pMem[i] = ~pMem[i];
     }
-
+    // Zero out unused bits in the last element
+    int unusedBits = MemLen * bitsPerElem - BitLen;
+    if (unusedBits > 0) {
+        TELEM mask = (static_cast<TELEM>(1) << (bitsPerElem - unusedBits)) - 1;
+        result.pMem[MemLen - 1] &= mask;
+    }
     return result;
 }
 
