@@ -1,0 +1,6 @@
+C:/Users/Misha/Desktop/le/proga/UNN/2 course/LabWork1Sem3/build/CMakeFiles/ALL_BUILD.dir
+C:/Users/Misha/Desktop/le/proga/UNN/2 course/LabWork1Sem3/build/CMakeFiles/ZERO_CHECK.dir
+C:/Users/Misha/Desktop/le/proga/UNN/2 course/LabWork1Sem3/build/src/CMakeFiles/set.dir
+C:/Users/Misha/Desktop/le/proga/UNN/2 course/LabWork1Sem3/build/samples/CMakeFiles/sample_prime_numbers.dir
+C:/Users/Misha/Desktop/le/proga/UNN/2 course/LabWork1Sem3/build/gtest/CMakeFiles/gtest.dir
+C:/Users/Misha/Desktop/le/proga/UNN/2 course/LabWork1Sem3/build/test/CMakeFiles/test_set.dir
