@@ -154,10 +154,24 @@ TSet TSet::operator~(void) // дополнение
 
 istream &operator>>(istream &istr, TSet &s) // ввод
 {
-    
+    std::vector<unsigned int> input_vector;
+    unsigned int temp;
+
     if (istr.peek() == '{') {
-        istr >> 
+        istr.ignore(1);
     }
+
+    while (istr >> temp) {
+        input_vector.push_back(temp);
+        if (istr.peek() == ',') {
+            istr.ignore(1);
+        }
+    }
+
+    for (size_t i = 0; i < input_vector.size(); i++) {
+        s.InsElem(input_vector[i]);
+    }
+
     return istr;
 }
 
