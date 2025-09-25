@@ -1,10 +1,3 @@
-// ННГУ, ВМК, Курс "Методы программирования-2", С++, ООП
-//
-// tset.cpp - Copyright (c) Гергель В.П. 04.10.2001
-//   Переработано для Microsoft Visual Studio 2008 Сысоевым А.В. (19.04.2015)
-//
-// Множество - реализация через битовые поля
-
 #include "tset.h"
 
 // Fake variables used as placeholders in tests
@@ -12,93 +5,123 @@ static const int FAKE_INT = -1;
 static TBitField FAKE_BITFIELD(1);
 static TSet FAKE_SET(1);
 
-TSet::TSet(int mp) : BitField(-1)
-{
-}
+TSet::TSet(int len) : bitField(len)
+{}
 
 // конструктор копирования
-TSet::TSet(const TSet &s) : BitField(-1)
-{
-}
+TSet::TSet(const TSet &set) : bitField(set.bitField)
+{}
 
 // конструктор преобразования типа
-TSet::TSet(const TBitField &bf) : BitField(-1)
-{
-}
+TSet::TSet(const TBitField &bf) : bitField(bf)
+{}
 
 TSet::operator TBitField()
 {
-    return FAKE_BITFIELD;
+  return bitField;
 }
 
 int TSet::GetMaxPower(void) const // получить макс. к-во эл-тов
 {
-    return FAKE_INT;
+  return bitField.GetLength();
 }
 
-int TSet::IsMember(const int Elem) const // элемент множества?
+bool TSet::IsMember(const int Elem) const // элемент множества?
 {
-    return FAKE_INT;
+  return bitField.GetBit(Elem);
 }
 
 void TSet::InsElem(const int Elem) // включение элемента множества
 {
+  bitField.SetBit(Elem);
 }
 
 void TSet::DelElem(const int Elem) // исключение элемента множества
 {
+  bitField.ClrBit(Elem);
 }
 
 // теоретико-множественные операции
 
 TSet& TSet::operator=(const TSet &s) // присваивание
 {
-    return FAKE_SET;
+  bitField = s.bitField;
+    return *this;
 }
 
-int TSet::operator==(const TSet &s) const // сравнение
+bool TSet::operator==(const TSet &s) const // сравнение
 {
-    return FAKE_INT;
+    return bitField == s.bitField;
 }
 
-int TSet::operator!=(const TSet &s) const // сравнение
+bool TSet::operator!=(const TSet &s) const // сравнение
 {
-    return FAKE_INT;
+    return bitField != s.bitField;
 }
 
 TSet TSet::operator+(const TSet &s) // объединение
 {
-    return FAKE_SET;
+  TSet res(0);
+  res.bitField = bitField | s.bitField;
+  return res;
 }
 
 TSet TSet::operator+(const int Elem) // объединение с элементом
 {
-    return FAKE_SET;
+  TSet res(*this);
+  res.InsElem(Elem);
+  return res;
 }
 
 TSet TSet::operator-(const int Elem) // разность с элементом
 {
-    return FAKE_SET;
+  TSet res(*this);
+  res.DelElem(Elem);
+  return res;
 }
 
 TSet TSet::operator*(const TSet &s) // пересечение
 {
-    return FAKE_SET;
+  TSet res(0);
+  res.bitField = bitField & s.bitField;
+  return res;
 }
 
 TSet TSet::operator~(void) // дополнение
 {
-    return FAKE_SET;
+  TSet res(*this);
+  res.bitField = ~bitField;
+  return res;
 }
 
 // перегрузка ввода/вывода
 
 istream &operator>>(istream &istr, TSet &s) // ввод
 {
+  int capacity = 0, elem = 0;
+  cout << "Enter capacity of set";
+  istr >> capacity;
+  if (capacity >= 0)
+  {
+    cout << "Enter element";
+    istr >> elem;
+    while (elem >= 0 && elem < s.GetMaxPower())
+    {
+      s.InsElem(s.GetMaxPower() - elem - 1);
+      istr >> elem;
+    }
     return istr;
+  }
+  else
+    throw "Error";
 }
 
 ostream& operator<<(ostream &ostr, const TSet &s) // вывод
 {
-    return ostr;
+  for (int i = 0; i < s.GetMaxPower(); i++)
+  {
+    if (s.IsMember(s.GetMaxPower() - i - 1))
+      ostr << i << "/n";
+  }
+  return ostr;
 }
