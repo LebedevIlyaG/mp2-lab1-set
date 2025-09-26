@@ -80,7 +80,7 @@ int TSet::operator==(const TSet &s) const // сравнение
 
     if (MaxPower != s.MaxPower) {
         result = 0;
-	}
+    }
     else if (BitField != s.BitField) {
         result = 0;
     }
@@ -131,13 +131,18 @@ TSet TSet::operator-(const int Elem) // разность с элемеzнтом
 
 TSet TSet::operator*(const TSet &s) // пересечение
 {
-    const size_t resultMaxPower = std::min(MaxPower, s.MaxPower);
-    TSet result(resultMaxPower);
+    const size_t lower_max_power = std::min(MaxPower, s.MaxPower);
+    const size_t higher_max_power = std::max(MaxPower, s.MaxPower);
+    TSet result(higher_max_power);
 
-    for (size_t i = 0; i < resultMaxPower; i++) {
+    for (size_t i = 0; i < lower_max_power; i++) {
         if (this->BitField.GetBit(i) && s.BitField.GetBit(i)) {
             result.BitField.SetBit(i);
         }
+    }
+    
+    for (size_t i = higher_max_power; i < std::max(MaxPower, s.MaxPower) - 1; i++) {
+        result.BitField.ClrBit(i);
     }
 
     return result;
