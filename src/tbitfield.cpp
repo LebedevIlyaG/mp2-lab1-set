@@ -6,93 +6,247 @@
 // Битовое поле
 
 #include "tbitfield.h"
+#include <string>
 
-// Fake variables used as placeholders in tests
-static const int FAKE_INT = -1;
-static TBitField FAKE_BITFIELD(1);
+TBitField::TBitField()
+{
+  bitLen = 0;
+  memLen = 0;
+  pMem = nullptr;
+}
 
 TBitField::TBitField(int len)
 {
+  if (len < 0)
+  {
+    throw "Negative length";
+  }
+  bitLen = len;
+  memLen = bitLen / BITS_IN_BLOCK + (bitLen % BITS_IN_BLOCK != 0 ? 1 : 0);
+  if (memLen != 0)
+  {
+    pMem = new TELEM[memLen];
+    for (int i = 0; i < memLen; ++i)
+    {
+      pMem[i] = 0;
+    }
+  }
+  else
+  {
+    pMem = nullptr;
+  }
 }
+
 
 TBitField::TBitField(const TBitField &bf) // конструктор копирования
 {
+  bitLen = bf.bitLen;
+  memLen = bf.memLen;
+  if (memLen != 0)
+  {
+    pMem = new TELEM[memLen];
+    for (int i = 0; i < memLen; ++i)
+    {
+      pMem[i] = bf.pMem[i];
+    }
+  }
+  else
+  {
+    pMem = nullptr;
+  }
 }
 
 TBitField::~TBitField()
 {
+  if (pMem != nullptr)
+  {
+    delete[] pMem;
+  }
 }
 
 int TBitField::GetMemIndex(const int n) const // индекс Мем для бита n
 {
-    return FAKE_INT;
+  if (n < 0 || n >= bitLen)
+  {
+    throw "Out of range";
+  }
+  return n / BITS_IN_BLOCK;
 }
 
 TELEM TBitField::GetMemMask(const int n) const // битовая маска для бита n
 {
-    return FAKE_INT;
+  if (n < 0 || n >= bitLen)
+  {
+    throw "Out of range";
+  }
+  return (1 << (n % BITS_IN_BLOCK));
 }
 
 // доступ к битам битового поля
 
 int TBitField::GetLength(void) const // получить длину (к-во битов)
 {
-  return FAKE_INT;
+  return bitLen;
 }
 
 void TBitField::SetBit(const int n) // установить бит
 {
+  if (n < 0 || n >= bitLen)
+  {
+    throw "Out of range";
+  }
+  int memIndex = GetMemIndex(n);
+  int mask = GetMemMask(n);
+  pMem[memIndex] |= mask;
 }
 
 void TBitField::ClrBit(const int n) // очистить бит
 {
+  if (n < 0 || n >= bitLen)
+  {
+    throw "Out of range";
+  }
+  int memIndex = GetMemIndex(n);
+  int mask = GetMemMask(n);
+  pMem[memIndex] &= ~mask;
 }
 
 int TBitField::GetBit(const int n) const // получить значение бита
 {
-  return FAKE_INT;
+  if (n < 0 || n >= bitLen)
+  {
+    throw "Out of range";
+  }
+  int memIndex = GetMemIndex(n);
+  return (pMem[memIndex] >> (n % BITS_IN_BLOCK)) & 1;
 }
 
 // битовые операции
 
 TBitField& TBitField::operator=(const TBitField &bf) // присваивание
 {
-    return FAKE_BITFIELD;
+  if (this == &bf)
+  {
+    return *this;
+  }
+  if (pMem != nullptr)
+  {
+    delete[] pMem;
+  }
+  bitLen = bf.bitLen;
+  memLen = bf.memLen;
+  if (memLen != 0)
+  {
+    pMem = new TELEM[memLen];
+    for (int i = 0; i < memLen; ++i)
+    {
+      pMem[i] = bf.pMem[i];
+    }
+  }
+  else
+  {
+    pMem = nullptr;
+  }
+  return *this;
 }
 
-int TBitField::operator==(const TBitField &bf) const // сравнение
+bool TBitField::operator==(const TBitField &bf) const // сравнение
 {
-  return FAKE_INT;
+  if (bitLen != bf.bitLen || memLen != bf.memLen)
+  {
+    return false;
+  }
+  for (int i = 0; i < memLen; ++i)
+  {
+    if (pMem[i] != bf.pMem[i])
+    {
+      return false;
+    }
+  }
+  return true;
 }
 
-int TBitField::operator!=(const TBitField &bf) const // сравнение
+bool TBitField::operator!=(const TBitField &bf) const // сравнение
 {
-  return FAKE_INT;
+  return !(*this == bf);
 }
 
 TBitField TBitField::operator|(const TBitField &bf) // операция "или"
 {
-    return FAKE_BITFIELD;
+  int maxBitLen = std::max(bitLen, bf.bitLen);
+  TBitField newBitField(maxBitLen);
+  for (int i = 0; i < memLen; ++i)
+  {
+    newBitField.pMem[i] |= pMem[i];
+  }
+  for (int i = 0; i < bf.memLen; ++i)
+  {
+    newBitField.pMem[i] |= bf.pMem[i];
+  }
+  return newBitField;
 }
 
 TBitField TBitField::operator&(const TBitField &bf) // операция "и"
 {
-    return FAKE_BITFIELD;
+  int maxBitLen = std::max(bitLen, bf.bitLen);
+  int minMemLen = std::min(memLen, bf.memLen);
+
+  TBitField newBitField(maxBitLen);
+  for (int i = 0; i < minMemLen; ++i)
+  {
+    newBitField.pMem[i] = pMem[i] & bf.pMem[i];
+  }
+  return newBitField;
 }
 
 TBitField TBitField::operator~(void) // отрицание
 {
-    return FAKE_BITFIELD;
+  TBitField newBitField(bitLen);
+  for (int i = 0; i < memLen; ++i)
+  {
+    newBitField.pMem[i] = ~pMem[i];
+    if (i == memLen - 1 && bitLen % BITS_IN_BLOCK != 0)
+    {
+      newBitField.pMem[i] &= ((1 << (bitLen % BITS_IN_BLOCK)) - 1);
+    }
+  }
+  return newBitField;
 }
 
 // ввод/вывод
 
-istream &operator>>(istream &istr, TBitField &bf) // ввод
+istream& operator>>(istream &istr, TBitField &bf) // ввод
 {
-    return istr;
+  string bitString;
+  istr >> bitString;
+  
+  for (char c : bitString)
+  {
+    if (c != '0' && c != '1')
+    {
+      throw "Invalid bit string - only 0 and 1 allowed";
+    }
+  }
+  
+  TBitField temp(bitString.size());
+  
+  for (int i = 0; i < bitString.size(); ++i)
+  {
+    if (bitString[i] == '1')
+    {
+      temp.SetBit(i);
+    }
+  }
+  
+  bf = temp;
+  return istr;
 }
 
-ostream &operator<<(ostream &ostr, const TBitField &bf) // вывод
+ostream& operator<<(ostream &ostr, const TBitField &bf) // вывод
 {
-    return ostr;
+  for (int i = 0; i < bf.bitLen; ++i)
+  {
+    ostr << bf.GetBit(i);
+  }
+  return ostr;
 }
