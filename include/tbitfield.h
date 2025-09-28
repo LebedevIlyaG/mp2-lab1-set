@@ -7,7 +7,6 @@
 
 #ifndef __BITFIELD_H__
 #define __BITFIELD_H__
-
 #include <iostream>
 
 using namespace std;
@@ -17,36 +16,36 @@ typedef unsigned int TELEM;
 class TBitField
 {
 private:
-  int  BitLen; // длина битового поля - макс. к-во битов
-  TELEM *pMem; // память для представления битового поля
-  int  MemLen; // к-во эл-тов Мем для представления бит.поля
+	int  bitLen; // длина битового поля 
+	TELEM* pMem; // память для битового поля
+	int  memLen; // количество элементов Мем для представления битового поля
 
-  // методы реализации
-  int   GetMemIndex(const int n) const; // индекс в pМем для бита n       (#О2)
-  TELEM GetMemMask (const int n) const; // битовая маска для бита n       (#О3)
+	// методы реализации
+	int   GetMemIndex(const int n) const; // индекс в pМем для бита n       
+	TELEM GetMemMask(const int n) const; // битовая маска для бита n       
+
 public:
-  TBitField(int len);                //                                   (#О1)
-  TBitField(const TBitField &bf);    //                                   (#П1)
-  ~TBitField();                      //                                    (#С)
+	TBitField(int len);
+	TBitField(const TBitField& bf);
+	~TBitField();
 
-  // доступ к битам
-  int GetLength(void) const;      // получить длину (к-во битов)           (#О)
-  void SetBit(const int n);       // установить бит                       (#О4)
-  void ClrBit(const int n);       // очистить бит                         (#П2)
-  int  GetBit(const int n) const; // получить значение бита               (#Л1)
 
-  // битовые операции
-  int operator==(const TBitField &bf) const; // сравнение                 (#О5)
-  int operator!=(const TBitField &bf) const; // сравнение
-  TBitField& operator=(const TBitField &bf); // присваивание              (#П3)
-  TBitField  operator|(const TBitField &bf); // операция "или"            (#О6)
-  TBitField  operator&(const TBitField &bf); // операция "и"              (#Л2)
-  TBitField  operator~(void);                // отрицание                  (#С)
+	int GetLength(void) const;      // получить количество битов           
+	void SetBit(const int n);       // установить бит                       
+	void ClrBit(const int n);       // очистить бит                         
+	int  GetBit(const int n) const; // получить значение бита               
 
-  friend istream &operator>>(istream &istr, TBitField &bf);       //      (#О7)
-  friend ostream &operator<<(ostream &ostr, const TBitField &bf); //      (#П4)
+
+	int operator==(const TBitField& bf) const; // сравнение                 
+	int operator!=(const TBitField& bf) const; // сравнение
+	TBitField& operator=(const TBitField& bf); // присваивание              
+	TBitField  operator|(const TBitField& bf); // операция "или"            
+	TBitField  operator&(const TBitField& bf); // операция "и"              
+	TBitField  operator~(void);                // отрицание 
+	friend istream& operator>>(istream& istr, TBitField& bf);       //      (#О7)
+	friend ostream& operator<<(ostream& ostr, const TBitField& bf); //      (#П4)
 };
-// Структура хранения битового поля
+/// Структура хранения битового поля
 //   бит.поле - набор битов с номерами от 0 до BitLen
 //   массив pМем рассматривается как последовательность MemLen элементов
 //   биты в эл-тах pМем нумеруются справа налево (от младших к старшим)
